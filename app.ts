@@ -5,6 +5,8 @@ import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/auth.routes.ts";
 import announcementRoutes from "./src/routes/announcements.routes.ts";
 import "./src/docs/docs.ts";
+import dotenv from "dotenv";
+dotenv.config();
 
 import { generateOpenApiDocument } from "./src/openapi.ts";
 

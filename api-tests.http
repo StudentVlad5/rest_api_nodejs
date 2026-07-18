@@ -1,10 +1,6 @@
-### Налаштування змінних середоваща
+### Налаштування змінних середовища
 @baseUrl = http://localhost:3000
 @contentType = application/json
-
-# ==============================================================================
-# AUTH ROUTING (Автентифікація)
-# ==============================================================================
 
 ### 1. Реєстрація нового користувача
 POST {{baseUrl}}/auth/register
@@ -27,44 +23,39 @@ Content-Type: {{contentType}}
   "password": "secretpassword123"
 }
 
-### Витягуємо токен 
-@token = {{login.response.body.accessToken}}
+### АВТОМАТИЧНЕ ЗБЕРЕЖЕННЯ ТОКЕНІВ З JSON ДЛЯ НАСТУПНИХ ТЕСТІВ
+@accessToken = {{login.response.body.accessToken}}
+@refreshToken = {{login.response.body.refreshToken}}
 
 
 ### 3. Оновлення Access токена (Token Rotation)
 POST {{baseUrl}}/auth/refresh
 Content-Type: {{contentType}}
-Cookie: refreshToken={{token}}
 
-{}
+{
+  "refreshToken": "{{refreshToken}}"
+}
 
 
 ### 4. Отримання профілю поточного користувача (Захищений)
 GET {{baseUrl}}/auth/me
-Cookie: accessToken={{token}}
+Authorization: Bearer {{accessToken}}
 
 
 ### 5. Вихід з системи (Логаут)
 POST {{baseUrl}}/auth/logout
-Content-Type: {{contentType}}
-Cookie: accessToken={{token}}
-
-{}
+Authorization: Bearer {{accessToken}}
 
 
 # ==============================================================================
-# ANNOUNCEMENTS ROUTING (Оголошення)
+# ANNOUNCEMENTS ROUTING
 # ==============================================================================
-
-### 6. Отримання списку оголошень (Публічний, пагінація та сортування)
-GET {{baseUrl}}/announcements?page=1&sort=newest&search=ноутбук
-
 
 ### 7. Створення нового оголошення (Захищений)
 # @name createAnnouncement
 POST {{baseUrl}}/announcements
+Authorization: Bearer {{accessToken}}
 Content-Type: {{contentType}}
-Cookie: accessToken={{token}}
 
 {
   "title": "Продам ноутбук ASUS X515",
@@ -73,18 +64,14 @@ Cookie: accessToken={{token}}
   "category": "sale"
 }
 
-### Збереження ID створеного оголошення (окремим блоком)
+### Збереження ID створеного оголошення
 @announcementId = {{createAnnouncement.response.body.id}}
 
 
-### 8. Отримання конкретного оголошення за ID (Публічний)
-GET {{baseUrl}}/announcements/{{announcementId}}
-
-
-### 9. Часткове оновлення оголошення (Захищений)
+### 9. Часткове оновлення оголошення (Захищений, Ownership)
 PATCH {{baseUrl}}/announcements/{{announcementId}}
+Authorization: Bearer {{accessToken}}
 Content-Type: {{contentType}}
-Cookie: accessToken={{token}}
 
 {
   "price": 17500,
@@ -92,6 +79,6 @@ Cookie: accessToken={{token}}
 }
 
 
-### 10. Видалення оголошення (Захищений)
+### 10. Видалення оголошення (Захищений, Ownership)
 DELETE {{baseUrl}}/announcements/{{announcementId}}
-Cookie: accessToken={{token}}
+Authorization: Bearer {{accessToken}}

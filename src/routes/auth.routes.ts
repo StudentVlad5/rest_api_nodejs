@@ -13,7 +13,7 @@ const router = Router();
 
 router.post("/register", validateBody(registerSchema), authCtrl.register);
 router.post("/login", validateBody(loginSchema), authCtrl.login);
-router.post("/refresh", authCtrl.refresh);
+router.post("/refresh", validateBody(refreshSchema), authCtrl.refresh);
 router.post("/logout", authenticate, authCtrl.logout);
 router.get("/me", authenticate, authCtrl.me);
 
