@@ -10,8 +10,8 @@ import {
   updateAnnouncementSchema,
   announcementIdSchema,
   getAnnouncementsSchema,
-} from "../validators/announcements.validator.ts";
-import { authenticate } from "../validators/authenticate.ts";
+} from "../validatorSchemas/announcements.validator.ts";
+import { authenticate } from "../middleware/authenticate.ts";
 
 const router = Router();
 

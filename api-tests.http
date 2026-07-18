@@ -1,4 +1,4 @@
-### Налаштування змінних середовища
+### Налаштування змінних середоваща
 @baseUrl = http://localhost:3000
 @contentType = application/json
 
@@ -7,7 +7,6 @@
 # ==============================================================================
 
 ### 1. Реєстрація нового користувача
-# @name register
 POST {{baseUrl}}/auth/register
 Content-Type: {{contentType}}
 
@@ -18,7 +17,7 @@ Content-Type: {{contentType}}
   "name": "Іван"
 }
 
-### 2. Вхід користувача (Отримання токенів)
+### 2. Вхід користувача (Логін)
 # @name login
 POST {{baseUrl}}/auth/login
 Content-Type: {{contentType}}
@@ -28,27 +27,29 @@ Content-Type: {{contentType}}
   "password": "secretpassword123"
 }
 
-### Збереження токенів після успішного логіну (Автоматично для VS Code / JetBrains)
-@accessToken = {{login.response.body.accessToken}}
-@refreshToken = {{login.response.body.refreshToken}}
+### Витягуємо токен 
+@token = {{login.response.body.accessToken}}
 
 
 ### 3. Оновлення Access токена (Token Rotation)
-# @name refreshTokens
 POST {{baseUrl}}/auth/refresh
 Content-Type: {{contentType}}
+Cookie: refreshToken={{token}}
 
-{
-  "refreshToken": "{{refreshToken}}"
-}
+{}
+
 
 ### 4. Отримання профілю поточного користувача (Захищений)
 GET {{baseUrl}}/auth/me
-Authorization: Bearer {{accessToken}}
+Cookie: accessToken={{token}}
 
-### 5. Вихід з системи (Інвалідація рефреш токена)
+
+### 5. Вихід з системи (Логаут)
 POST {{baseUrl}}/auth/logout
-Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+Cookie: accessToken={{token}}
+
+{}
 
 
 # ==============================================================================
@@ -58,11 +59,12 @@ Authorization: Bearer {{accessToken}}
 ### 6. Отримання списку оголошень (Публічний, пагінація та сортування)
 GET {{baseUrl}}/announcements?page=1&sort=newest&search=ноутбук
 
+
 ### 7. Створення нового оголошення (Захищений)
 # @name createAnnouncement
 POST {{baseUrl}}/announcements
-Authorization: Bearer {{accessToken}}
 Content-Type: {{contentType}}
+Cookie: accessToken={{token}}
 
 {
   "title": "Продам ноутбук ASUS X515",
@@ -71,23 +73,25 @@ Content-Type: {{contentType}}
   "category": "sale"
 }
 
-### Збереження ID створеного оголошення для наступних тестів
+### Збереження ID створеного оголошення (окремим блоком)
 @announcementId = {{createAnnouncement.response.body.id}}
 
 
 ### 8. Отримання конкретного оголошення за ID (Публічний)
 GET {{baseUrl}}/announcements/{{announcementId}}
 
-### 9. Часткове оновлення оголошення (Захищений, Ownership)
+
+### 9. Часткове оновлення оголошення (Захищений)
 PATCH {{baseUrl}}/announcements/{{announcementId}}
-Authorization: Bearer {{accessToken}}
 Content-Type: {{contentType}}
+Cookie: accessToken={{token}}
 
 {
   "price": 17500,
   "title": "Продам ноутбук ASUS Терміново!"
 }
 
-### 10. Видалення оголошення (Захищений, Ownership)
+
+### 10. Видалення оголошення (Захищений)
 DELETE {{baseUrl}}/announcements/{{announcementId}}
-Authorization: Bearer {{accessToken}}
+Cookie: accessToken={{token}}

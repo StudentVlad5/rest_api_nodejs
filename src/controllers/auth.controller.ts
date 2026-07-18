@@ -15,6 +15,26 @@ const generateTokens = (userId: number, username: string) => {
   return { accessToken, refreshToken };
 };
 
+const setTokenCookies = (
+  res: Response,
+  accessToken: string,
+  refreshToken: string,
+) => {
+  res.cookie("accessToken", accessToken, {
+    httpOnly: true, // Захист від XSS (JS не має доступу)
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax", // Захист від CSRF атак
+    maxAge: 15 * 60 * 1000, // 15 хвилин
+  });
+
+  res.cookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 днів у мілісекундах
+  });
+};
+
 export const register = async (req: Request, res: Response) => {
   const { username, email, password, name } = req.body;
 
@@ -37,6 +57,8 @@ export const register = async (req: Request, res: Response) => {
     data: { token: tokens.refreshToken, userId: user.id },
   });
 
+  setTokenCookies(res, tokens.accessToken, tokens.refreshToken);
+
   return res.status(201).json({
     user: {
       id: user.id,
@@ -44,7 +66,7 @@ export const register = async (req: Request, res: Response) => {
       email: user.email,
       name: user.name,
     },
-    ...tokens,
+    accessToken: tokens.accessToken,
   });
 };
 
@@ -58,11 +80,12 @@ export const login = async (req: Request, res: Response) => {
 
   const tokens = generateTokens(user.id, user.username);
 
-  // Оновлюємо токен (замінюємо старий або створюємо новий)
   await prisma.refreshToken.deleteMany({ where: { userId: user.id } });
   await prisma.refreshToken.create({
     data: { token: tokens.refreshToken, userId: user.id },
   });
+
+  setTokenCookies(res, tokens.accessToken, tokens.refreshToken);
 
   return res.json({
     user: {
@@ -71,12 +94,16 @@ export const login = async (req: Request, res: Response) => {
       email: user.email,
       name: user.name,
     },
-    ...tokens,
+    accessToken: tokens.accessToken,
   });
 };
 
 export const refresh = async (req: Request, res: Response) => {
-  const { refreshToken } = req.body;
+  const refreshToken = req.cookies?.refreshToken;
+
+  if (!refreshToken) {
+    return res.status(401).json({ message: "Refresh token missing" });
+  }
 
   try {
     const decodedRaw = jwt.verify(refreshToken, JWT_SECRET);
@@ -101,7 +128,6 @@ export const refresh = async (req: Request, res: Response) => {
       return res.status(401).json({ message: "Invalid refresh token" });
     }
 
-    // Token Rotation
     await prisma.refreshToken.delete({ where: { token: refreshToken } });
 
     const tokens = generateTokens(dbToken.user.id, dbToken.user.username);
@@ -109,7 +135,9 @@ export const refresh = async (req: Request, res: Response) => {
       data: { token: tokens.refreshToken, userId: dbToken.user.id },
     });
 
-    return res.json(tokens);
+    setTokenCookies(res, tokens.accessToken, tokens.refreshToken);
+
+    return res.json({ message: "Tokens refreshed successfully" });
   } catch (err) {
     return res.status(401).json({ message: "Invalid refresh token" });
   }
@@ -118,6 +146,10 @@ export const refresh = async (req: Request, res: Response) => {
 export const logout = async (req: Request, res: Response) => {
   const userId = req.user!.sub;
   await prisma.refreshToken.deleteMany({ where: { userId } });
+
+  res.clearCookie("accessToken");
+  res.clearCookie("refreshToken");
+
   return res.status(204).end();
 };
 

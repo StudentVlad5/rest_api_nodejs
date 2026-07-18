@@ -3,11 +3,11 @@ import {
   registerSchema,
   loginSchema,
   refreshSchema,
-} from "../validators/auth.validator.ts";
+} from "../validatorSchemas/auth.validator.ts";
 import {
   createAnnouncementSchema,
   updateAnnouncementSchema,
-} from "../validators/announcements.validator.ts";
+} from "../validatorSchemas/announcements.validator.ts";
 import { z } from "zod";
 
 // --- AUTH ---
@@ -59,7 +59,7 @@ registry.registerPath({
   path: "/auth/logout",
   tags: ["Auth"],
   summary: "Logout user",
-  security: [{ bearerAuth: [] }], // Захищаємо роут
+  security: [{ bearerAuth: [] }],
   responses: { 204: { description: "No Content" } },
 });
 
